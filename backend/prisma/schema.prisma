@@ -1,0 +1,344 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [vector, uuidOssp(map: "uuid-ossp")]
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum Role {
+  ADMIN
+  SALES_MANAGER
+  SALES_EMPLOYEE
+  SUPPORT
+}
+
+enum LeadStage {
+  NEW
+  CONTACTED
+  QUALIFIED
+  PROPOSAL
+  NEGOTIATION
+  WON
+  LOST
+}
+
+enum LeadSource {
+  WEBSITE
+  REFERRAL
+  COLD_CALL
+  EMAIL_CAMPAIGN
+  SOCIAL_MEDIA
+  TRADE_SHOW
+  OTHER
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  WAITING_ON_CUSTOMER
+  RESOLVED
+  CLOSED
+}
+
+enum TicketPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TicketCategory {
+  BILLING
+  TECHNICAL
+  GENERAL
+  FEATURE_REQUEST
+  BUG_REPORT
+  OTHER
+}
+
+enum SentimentLabel {
+  POSITIVE
+  NEUTRAL
+  NEGATIVE
+}
+
+enum MeetingStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  RESCHEDULED
+}
+
+enum EmailStatus {
+  DRAFT
+  SENT
+  FAILED
+}
+
+enum ChurnRisk {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+// ─── User & Auth ──────────────────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  email        String   @unique
+  passwordHash String
+  firstName    String
+  lastName     String
+  role         Role     @default(SALES_EMPLOYEE)
+  avatar       String?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  refreshTokens RefreshToken[]
+  leads         Lead[]          @relation("LeadOwner")
+  tickets       Ticket[]        @relation("TicketAssignee")
+  meetings      MeetingAttendee[]
+  emails        Email[]
+  activities    Activity[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  token     String   @unique
+  userId    String   @db.Uuid
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("refresh_tokens")
+}
+
+// ─── Customers ────────────────────────────────────────────────────────────────
+
+model Customer {
+  id          String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name        String
+  email       String    @unique
+  phone       String?
+  company     String?
+  industry    String?
+  website     String?
+  address     String?
+  churnRisk   ChurnRisk @default(LOW)
+  churnScore  Float     @default(0)
+  lastContact DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  leads   Lead[]
+  tickets Ticket[]
+
+  @@map("customers")
+}
+
+// ─── Leads ────────────────────────────────────────────────────────────────────
+
+model Lead {
+  id            String     @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  title         String
+  firstName     String
+  lastName      String
+  email         String
+  phone         String?
+  company       String?
+  industry      String?
+  companySize   String?
+  source        LeadSource @default(OTHER)
+  stage         LeadStage  @default(NEW)
+  value         Float?
+  aiScore       Float?
+  aiScoreLabel  String?
+  notes         String?
+  customerId    String?    @db.Uuid
+  ownerId       String     @db.Uuid
+  lastContactAt DateTime?
+  closedAt      DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  owner      User       @relation("LeadOwner", fields: [ownerId], references: [id])
+  customer   Customer?  @relation(fields: [customerId], references: [id])
+  activities Activity[]
+  meetings   Meeting[]
+
+  @@map("leads")
+}
+
+// ─── Activities ───────────────────────────────────────────────────────────────
+
+model Activity {
+  id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  type      String   // call, email, note, stage_change, meeting
+  content   String
+  leadId    String?  @db.Uuid
+  userId    String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  lead Lead? @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  user User  @relation(fields: [userId], references: [id])
+
+  @@map("activities")
+}
+
+// ─── Tickets ──────────────────────────────────────────────────────────────────
+
+model Ticket {
+  id             String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  subject        String
+  description    String
+  status         TicketStatus    @default(OPEN)
+  priority       TicketPriority  @default(MEDIUM)
+  category       TicketCategory  @default(GENERAL)
+  sentiment      SentimentLabel?
+  sentimentScore Float?
+  aiSummary      String?
+  customerId     String?         @db.Uuid
+  assigneeId     String?         @db.Uuid
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  resolvedAt     DateTime?
+
+  customer Customer?       @relation(fields: [customerId], references: [id])
+  assignee User?           @relation("TicketAssignee", fields: [assigneeId], references: [id])
+  messages TicketMessage[]
+
+  @@map("tickets")
+}
+
+model TicketMessage {
+  id             String         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  content        String
+  isFromCustomer Boolean        @default(false)
+  sentiment      SentimentLabel?
+  sentimentScore Float?
+  ticketId       String         @db.Uuid
+  authorName     String?
+  createdAt      DateTime       @default(now())
+
+  ticket Ticket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+
+  @@map("ticket_messages")
+}
+
+// ─── Meetings ─────────────────────────────────────────────────────────────────
+
+model Meeting {
+  id          String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  title       String
+  description String?
+  startTime   DateTime
+  endTime     DateTime
+  location    String?
+  meetingUrl  String?
+  status      MeetingStatus @default(SCHEDULED)
+  leadId      String?       @db.Uuid
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  lead      Lead?             @relation(fields: [leadId], references: [id])
+  attendees MeetingAttendee[]
+
+  @@map("meetings")
+}
+
+model MeetingAttendee {
+  id        String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  meetingId String @db.Uuid
+  userId    String @db.Uuid
+
+  meeting Meeting @relation(fields: [meetingId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id])
+
+  @@unique([meetingId, userId])
+  @@map("meeting_attendees")
+}
+
+// ─── Emails ───────────────────────────────────────────────────────────────────
+
+model Email {
+  id          String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  subject     String
+  body        String
+  to          String
+  from        String
+  status      EmailStatus @default(DRAFT)
+  isAiGenerated Boolean   @default(false)
+  templateType  String?
+  userId      String      @db.Uuid
+  sentAt      DateTime?
+  createdAt   DateTime    @default(now())
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("emails")
+}
+
+// ─── Chat (AI Chatbot) ────────────────────────────────────────────────────────
+
+model ChatSession {
+  id        String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  sessionId String        @unique
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  messages ChatMessage[]
+
+  @@map("chat_sessions")
+}
+
+model ChatMessage {
+  id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  role      String   // user | assistant
+  content   String
+  sessionId String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@map("chat_messages")
+}
+
+// ─── RAG Knowledge Base ───────────────────────────────────────────────────────
+
+model KnowledgeDocument {
+  id          String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  title       String
+  filename    String
+  mimeType    String
+  size        Int
+  status      String   @default("processing") // processing | ready | error
+  chunkCount  Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  chunks DocumentChunk[]
+
+  @@map("knowledge_documents")
+}
+
+model DocumentChunk {
+  id         String                  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  content    String
+  embedding  Unsupported("vector")?
+  documentId String                  @db.Uuid
+  chunkIndex Int
+  createdAt  DateTime                @default(now())
+
+  document KnowledgeDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@map("document_chunks")
+}
