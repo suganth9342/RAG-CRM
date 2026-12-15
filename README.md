@@ -9,7 +9,7 @@ An AI-powered CRM (Customer Relationship Management) platform built with Vite + 
 - **Frontend**: React, React Router v6, Tailwind CSS, Recharts (analytics graphs), Zustand (persistent auth & states), Framer Motion (visual micro-animations), Lucide icons.
 - **Backend**: Express.js, Prisma ORM, WebSockets (for live AI chat), JWT double-token auth pattern (Access + Refresh tokens).
 - **Databases**: PostgreSQL (with `pgvector` for embedding matching), Redis (for queues/cache).
-- **AI/ML**: Scikit-Learn mock logic + OpenAI GPT-4o embeddings and reply generators. Includes a complete `MOCK_AI=true` fallback system so that the entire app works flawlessly without any paid API keys.
+- **AI/ML**: Local Ollama (`llama3.2` + `nomic-embed-text` for RAG), OpenAI, Groq, or Gemini via unified OpenAI-compatible client. Includes a complete `MOCK_AI=true` fallback system so that the entire app works flawlessly without any API keys.
 
 ---
 
@@ -52,6 +52,25 @@ docker compose up -d
    npm run dev
    ```
    *The backend will boot up at:* **`http://localhost:4000`**
+
+---
+
+### 2b. Running with Local AI (Ollama)
+1. Install [Ollama](https://ollama.com) locally (or start the optional Docker service with `docker compose --profile ollama up -d`).
+2. Pull the chat and embedding models:
+   ```bash
+   ollama pull llama3.2
+   ollama pull nomic-embed-text
+   ```
+3. In `backend/.env`, set:
+   ```env
+   AI_PROVIDER=ollama
+   OLLAMA_BASE_URL=http://localhost:11434
+   OLLAMA_MODEL=llama3.2
+   OLLAMA_EMBED_MODEL=nomic-embed-text
+   MOCK_AI=false
+   ```
+4. Apply the Prisma schema update (`npx prisma db push` in `backend/`) so `document_chunks.embedding` supports variable vector dimensions (e.g., 768 for `nomic-embed-text`).
 
 ---
 

@@ -48,7 +48,19 @@ services:
     volumes:
       - pgadmin_data:/var/lib/pgadmin
 
+  ollama:
+    image: ollama/ollama:latest
+    container_name: crm_ollama
+    restart: unless-stopped
+    profiles:
+      - ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_data:/root/.ollama
+
 volumes:
   postgres_data:
   redis_data:
   pgadmin_data:
+  ollama_data:
