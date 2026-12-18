@@ -3,14 +3,14 @@ const jwt = require('jsonwebtoken');
 const prisma = require('../../lib/prisma');
 const { asyncHandler, AppError } = require('../../middleware/errorHandler');
 
-function signTokens(userId, role) {
+function signTokens(user) {
   const access = jwt.sign(
-    { sub: userId, role },
+    { sub: user.id, role: user.role, firstName: user.firstName, lastName: user.lastName, email: user.email },
     process.env.JWT_SECRET,
     { expiresIn: process.env.JWT_EXPIRES_IN || '7d' }
   );
   const refresh = jwt.sign(
-    { sub: userId },
+    { sub: user.id },
     process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET,
     { expiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '30d' }
   );
@@ -33,7 +33,7 @@ const register = asyncHandler(async (req, res) => {
     select: { id: true, email: true, firstName: true, lastName: true, role: true, createdAt: true },
   });
 
-  const { access, refresh } = signTokens(user.id, user.role);
+  const { access, refresh } = signTokens(user);
   const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
   await prisma.refreshToken.create({ data: { token: refresh, userId: user.id, expiresAt } });
 
@@ -50,7 +50,7 @@ const login = asyncHandler(async (req, res) => {
   const valid = await bcrypt.compare(password, user.passwordHash);
   if (!valid) throw new AppError('Invalid credentials', 401);
 
-  const { access, refresh } = signTokens(user.id, user.role);
+  const { access, refresh } = signTokens(user);
   const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
   await prisma.refreshToken.create({ data: { token: refresh, userId: user.id, expiresAt } });
 
@@ -67,7 +67,7 @@ const refreshToken = asyncHandler(async (req, res) => {
 
   await prisma.refreshToken.delete({ where: { token } });
 
-  const { access, refresh: newRefresh } = signTokens(stored.user.id, stored.user.role);
+  const { access, refresh: newRefresh } = signTokens(stored.user);
   const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
   await prisma.refreshToken.create({ data: { token: newRefresh, userId: stored.user.id, expiresAt } });
 

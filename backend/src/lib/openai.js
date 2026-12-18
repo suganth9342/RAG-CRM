@@ -116,11 +116,22 @@ async function chatJsonCompletion({ systemPrompt, userContent, temperature = 0.3
     max_tokens: maxTokens,
   };
 
-  if (provider === 'ollama' || provider === 'openai') {
+  if (provider === 'ollama' || provider === 'openai' || provider === 'groq') {
     params.response_format = { type: 'json_object' };
   }
 
-  const response = await openai.chat.completions.create(params);
+  let response;
+  try {
+    response = await openai.chat.completions.create(params);
+  } catch (err) {
+    // Some local Ollama models/versions reject response_format — retry without it
+    if (params.response_format) {
+      delete params.response_format;
+      response = await openai.chat.completions.create(params);
+    } else {
+      throw err;
+    }
+  }
   return parseAIJson(response.choices[0].message.content);
 }
 
@@ -155,7 +166,7 @@ const MOCK_RESPONSES = {
   }),
 
   chat: (message) => ({
-    content: `I'm the AI CRM assistant (demo mode). You said: "${message}". In production, I'll use your configured AI model to give smart answers about your customers, leads, and tickets!`,
+    content: `I'm the அறம் AI assistant (demo mode). You said: "${message}". In production, I'll use your configured AI model to give smart answers about your customers, leads, and tickets!`,
   }),
 
   emailGenerate: (context) => ({

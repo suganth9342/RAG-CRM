@@ -1,11 +1,12 @@
 {
-  "name": "ai-crm-backend",
+  "name": "aram-ai-backend",
   "version": "1.0.0",
-  "description": "AI-powered CRM backend — Node.js + Express + Prisma",
+  "description": "அறம் AI CRM backend — Node.js + Express + Prisma + Supabase + Ollama",
   "main": "src/server.js",
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
+    "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "db:generate": "prisma generate",
     "db:seed": "node prisma/seed.js",

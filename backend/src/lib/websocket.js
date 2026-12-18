@@ -30,7 +30,7 @@ function initWebSocket(server) {
     ws.on('error', (err) => logger.error('WS error:', err));
 
     // Send welcome
-    ws.send(JSON.stringify({ type: 'connected', message: 'Connected to AI CRM' }));
+    ws.send(JSON.stringify({ type: 'connected', message: 'Connected to அறம் AI' }));
   });
 
   return wss;

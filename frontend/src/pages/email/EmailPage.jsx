@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Mail, Send, Brain, Sparkles, Loader2 } from 'lucide-react';
+import { Mail, Send, Brain, Sparkles, Loader2, PenLine, Lightbulb } from 'lucide-react';
 import api from '../../lib/api';
 import toast from 'react-hot-toast';
 
@@ -19,13 +19,13 @@ export default function EmailPage() {
     try {
       const { data } = await api.post('/ai/email/generate', {
         leadName: searchParams.get('name') || to || 'Client',
-        company: 'Nexus Client',
+        company: 'அறம் Client',
         templateType,
         additionalContext: promptContext
       });
       setSubject(data.subject);
       setBody(data.body);
-      toast.success('AI Email drafted successfully!');
+      toast.success('AI email drafted successfully!');
     } catch {
       toast.error('Failed to generate AI email');
     } finally {
@@ -45,7 +45,6 @@ export default function EmailPage() {
         templateType,
         isAiGenerated: true
       });
-      // Trigger send
       await api.put(`/emails/${data.id}/send`);
       toast.success('Email draft sent!');
       setSubject('');
@@ -60,80 +59,93 @@ export default function EmailPage() {
 
   return (
     <div className="space-y-6 animate-fade-in max-w-5xl">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-100">AI Email Composer</h1>
-          <p className="text-sm text-slate-500 mt-0.5">Automate and customize customer emails using GPT-4o</p>
-        </div>
+      <div>
+        <p className="eyebrow mb-2">Outreach</p>
+        <h1 className="page-title">Email Studio</h1>
+        <p className="page-subtitle">Compose, personalise and send customer emails with the assistant alongside.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Composer Form */}
-        <div className="lg:col-span-2 card">
-          <h3 className="font-semibold text-slate-200 mb-4 flex items-center gap-2">
-            <Mail size={16} /> Compose Email
-          </h3>
-          <form onSubmit={handleSend} className="space-y-4">
+        {/* Composer */}
+        <div className="lg:col-span-2 card p-0">
+          <div className="flex items-center gap-2 px-6 py-4 border-b border-sand-200">
+            <PenLine size={15} className="text-forest-600" />
+            <h3 className="font-semibold text-ink-800 font-sans text-sm">Compose message</h3>
+          </div>
+          <form onSubmit={handleSend} className="p-6 space-y-4">
             <div>
-              <label className="label">To (Recipient Email) *</label>
-              <input className="input" type="email" value={to} onChange={e => setTo(e.target.value)} required placeholder="recipient@example.com" />
+              <label className="label">To · Recipient Email *</label>
+              <div className="relative">
+                <Mail size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
+                <input className="input pl-9" type="email" value={to} onChange={e => setTo(e.target.value)} required placeholder="recipient@example.com" />
+              </div>
             </div>
             <div>
               <label className="label">Subject *</label>
-              <input className="input" value={subject} onChange={e => setSubject(e.target.value)} required placeholder="Email Subject" />
+              <input className="input" value={subject} onChange={e => setSubject(e.target.value)} required placeholder="Email subject" />
             </div>
             <div>
-              <label className="label">Body *</label>
-              <textarea className="input min-h-60 font-sans" value={body} onChange={e => setBody(e.target.value)} required placeholder="Type email body here..." />
+              <div className="flex items-center justify-between">
+                <label className="label">Message body *</label>
+                <span className="text-[10px] text-ink-400 mb-1.5">{body.length} characters</span>
+              </div>
+              <textarea className="input min-h-[260px] font-sans leading-relaxed resize-y" value={body} onChange={e => setBody(e.target.value)} required placeholder="Write your message, or generate a draft using the assistant →" />
             </div>
-            <div className="flex justify-end">
-              <button type="submit" disabled={sending} className="btn-primary">
+            <div className="flex items-center justify-between pt-1">
+              <p className="text-xs text-ink-400 hidden sm:block">Your draft is sent as an AI-assisted email.</p>
+              <button type="submit" disabled={sending} className="btn-primary ml-auto">
                 {sending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-                {sending ? 'Sending...' : 'Send Email'}
+                {sending ? 'Sending…' : 'Send Email'}
               </button>
             </div>
           </form>
         </div>
 
-        {/* AI Assistant Control Panel */}
-        <div className="space-y-4">
+        {/* AI Assistant */}
+        <div className="space-y-5">
           <div className="card">
             <div className="flex items-center gap-2 mb-4">
-              <Brain size={16} className="text-brand-400" />
-              <h3 className="font-semibold text-slate-200">AI Draft Assistant</h3>
-            </div>
-            <div className="space-y-3">
+              <div className="w-8 h-8 rounded-lg bg-forest-50 flex items-center justify-center"><Brain size={15} className="text-forest-700" /></div>
               <div>
-                <label className="label">Select Template Type</label>
-                <select className="input text-xs py-2" value={templateType} onChange={e => setTemplateType(e.target.value)}>
-                  <option value="FOLLOW_UP">Follow Up</option>
-                  <option value="PROPOSAL">Proposal Detail</option>
-                  <option value="THANK_YOU">Thank You Note</option>
-                  <option value="REJECTION">Polite Rejection</option>
-                  <option value="INTRODUCTION">Outreach Introduction</option>
+                <h3 className="font-semibold text-ink-800 font-sans text-sm">Draft assistant</h3>
+                <p className="text-[11px] text-ink-400">Generates subject and body</p>
+              </div>
+            </div>
+            <div className="space-y-3.5">
+              <div>
+                <label className="label">Template type</label>
+                <select className="input" value={templateType} onChange={e => setTemplateType(e.target.value)}>
+                  <option value="FOLLOW_UP">Follow up</option>
+                  <option value="PROPOSAL">Proposal detail</option>
+                  <option value="THANK_YOU">Thank-you note</option>
+                  <option value="REJECTION">Polite rejection</option>
+                  <option value="INTRODUCTION">Outreach introduction</option>
                 </select>
               </div>
-
               <div>
-                <label className="label">Custom Instructions / Context</label>
+                <label className="label">Context & instructions</label>
                 <textarea
-                  className="input text-xs min-h-24 resize-none"
-                  placeholder="e.g. mention the meeting details on Monday, highlight 10% pricing discount..."
+                  className="input text-xs min-h-28 resize-none leading-relaxed"
+                  placeholder="e.g. mention the Monday meeting, highlight the 10% pricing discount…"
                   value={promptContext}
                   onChange={e => setPromptContext(e.target.value)}
                 />
               </div>
-
               <button
                 type="button"
                 onClick={handleGenerateAI}
                 disabled={generating}
-                className="btn-primary w-full justify-center text-xs py-2.5 mt-2 gap-1.5"
+                className="btn-primary w-full"
               >
-                {generating ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />}
-                {generating ? 'Drafting...' : 'Generate with AI'}
+                {generating ? <Loader2 size={14} className="animate-spin" /> : <Sparkles size={14} />}
+                {generating ? 'Drafting…' : 'Generate with AI'}
               </button>
             </div>
+          </div>
+
+          <div className="rounded-2xl bg-forest-50 border border-forest-100 p-4">
+            <p className="text-xs font-semibold text-forest-800 flex items-center gap-1.5 mb-1"><Lightbulb size={13} /> Writing tip</p>
+            <p className="text-xs text-forest-700/80 leading-relaxed">Be specific in the context box. Mentioning the recipient’s company, the last conversation, and one clear next step produces the most natural drafts.</p>
           </div>
         </div>
       </div>

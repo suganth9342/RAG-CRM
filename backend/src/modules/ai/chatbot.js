@@ -36,7 +36,7 @@ async function handleChatMessage(ws, data, sessionId) {
         messages: [
           {
             role: 'system',
-            content: `You are an AI CRM assistant helping sales and support teams. You can answer questions about:
+            content: `You are the அறம் AI assistant helping sales and support teams. You can answer questions about:
 - Lead management and sales pipeline strategies
 - Customer relationship best practices
 - Support ticket handling

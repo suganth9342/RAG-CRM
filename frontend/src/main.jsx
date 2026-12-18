@@ -13,14 +13,15 @@ ReactDOM.createRoot(document.getElementById('root')).render(
         position="top-right"
         toastOptions={{
           style: {
-            background: '#1e293b',
-            color: '#f1f5f9',
-            border: '1px solid rgba(99,102,241,0.3)',
+            background: '#fffdf8',
+            color: '#2b352f',
+            border: '1px solid #ece2cf',
             borderRadius: '12px',
             fontSize: '14px',
+            boxShadow: '0 18px 40px -24px rgba(26,33,29,0.35)',
           },
-          success: { iconTheme: { primary: '#10b981', secondary: '#0f172a' } },
-          error: { iconTheme: { primary: '#ef4444', secondary: '#0f172a' } },
+          success: { iconTheme: { primary: '#276545', secondary: '#eef6f0' } },
+          error: { iconTheme: { primary: '#b8431f', secondary: '#fdf3ee' } },
         }}
       />
     </BrowserRouter>

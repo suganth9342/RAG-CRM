@@ -65,7 +65,8 @@ router.post('/', authenticate, asyncHandler(async (req, res) => {
 
   const ticket = await prisma.ticket.create({
     data: {
-      subject, description, customerId,
+      subject, description,
+      customerId: customerId || null,
       assigneeId: assigneeId || null,
       category: aiCategory.category,
       priority: aiCategory.priority,

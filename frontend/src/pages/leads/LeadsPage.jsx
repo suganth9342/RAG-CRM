@@ -1,40 +1,37 @@
 import { useEffect, useState, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import {
-  DndContext, closestCenter, DragOverlay, useSensor, useSensors, PointerSensor
-} from '@dnd-kit/core';
-import {
-  SortableContext, verticalListSortingStrategy, useSortable
-} from '@dnd-kit/sortable';
+import { DndContext, closestCenter, useSensor, useSensors, PointerSensor } from '@dnd-kit/core';
+import { SortableContext, verticalListSortingStrategy, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import {
-  Plus, Search, LayoutGrid, List, Brain, Zap, Filter,
-  TrendingUp, DollarSign, GripVertical, ChevronRight
+  Plus, Search, LayoutGrid, List, Brain, Zap, DollarSign, GripVertical, X, Users
 } from 'lucide-react';
 import api from '../../lib/api';
 import toast from 'react-hot-toast';
 
 const STAGES = [
-  { key: 'NEW', label: 'New', color: 'border-slate-500', badge: 'badge-gray' },
-  { key: 'CONTACTED', label: 'Contacted', color: 'border-blue-500', badge: 'badge-blue' },
-  { key: 'QUALIFIED', label: 'Qualified', color: 'border-violet-500', badge: 'badge-purple' },
-  { key: 'PROPOSAL', label: 'Proposal', color: 'border-amber-500', badge: 'badge-yellow' },
-  { key: 'NEGOTIATION', label: 'Negotiation', color: 'border-orange-500', badge: 'badge-orange' },
-  { key: 'WON', label: 'Won 🏆', color: 'border-emerald-500', badge: 'badge-green' },
-  { key: 'LOST', label: 'Lost', color: 'border-red-500', badge: 'badge-red' },
+  { key: 'NEW', label: 'New', dot: 'bg-ink-400', badge: 'badge-gray' },
+  { key: 'CONTACTED', label: 'Contacted', dot: 'bg-sky-500', badge: 'badge-blue' },
+  { key: 'QUALIFIED', label: 'Qualified', dot: 'bg-violet-500', badge: 'badge-purple' },
+  { key: 'PROPOSAL', label: 'Proposal', dot: 'bg-amber-500', badge: 'badge-yellow' },
+  { key: 'NEGOTIATION', label: 'Negotiation', dot: 'bg-orange-500', badge: 'badge-orange' },
+  { key: 'WON', label: 'Won', dot: 'bg-forest-500', badge: 'badge-green' },
+  { key: 'LOST', label: 'Lost', dot: 'bg-clay-500', badge: 'badge-red' },
 ];
+
+const STAGE_BADGE = Object.fromEntries(STAGES.map(s => [s.key, s.badge]));
 
 function ScoreBadge({ score }) {
   if (!score) return null;
-  const color = score >= 70 ? 'from-emerald-500 to-teal-500' : score >= 45 ? 'from-amber-500 to-orange-500' : 'from-red-500 to-rose-500';
+  const tone = score >= 70 ? 'bg-forest-500' : score >= 45 ? 'bg-amber-500' : 'bg-clay-500';
   return (
-    <div className="flex items-center gap-1.5">
-      <Brain size={10} className="text-slate-400" />
-      <div className="flex-1 h-1 rounded-full bg-slate-700">
-        <div className={`h-1 rounded-full bg-gradient-to-r ${color} transition-all`} style={{ width: `${score}%` }} />
+    <div className="flex items-center gap-2">
+      <Brain size={11} className="text-ink-400 flex-shrink-0" />
+      <div className="flex-1 h-1 rounded-full bg-sand-200">
+        <div className={`h-1 rounded-full ${tone} transition-all`} style={{ width: `${score}%` }} />
       </div>
-      <span className="text-[10px] font-bold text-slate-400">{score}</span>
+      <span className="text-[10px] font-semibold text-ink-500 w-5 text-right">{score}</span>
     </div>
   );
 }
@@ -44,35 +41,31 @@ function KanbanCard({ lead, onScore }) {
   const style = { transform: CSS.Transform.toString(transform), transition };
 
   return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className={`kanban-card ${isDragging ? 'opacity-50 rotate-1' : ''}`}
-    >
+    <div ref={setNodeRef} style={style} className={`kanban-card ${isDragging ? 'opacity-50 rotate-1 shadow-card' : ''}`}>
       <div className="flex items-start gap-2">
-        <div {...listeners} {...attributes} className="text-slate-600 hover:text-slate-400 mt-0.5 cursor-grab">
+        <div {...listeners} {...attributes} className="text-ink-300 hover:text-ink-500 mt-0.5 cursor-grab flex-shrink-0">
           <GripVertical size={14} />
         </div>
         <div className="flex-1 min-w-0">
           <Link to={`/leads/${lead.id}`}>
-            <p className="text-sm font-semibold text-slate-200 hover:text-brand-300 truncate transition-colors">
+            <p className="text-sm font-semibold text-ink-800 hover:text-forest-700 truncate transition-colors">
               {lead.firstName} {lead.lastName}
             </p>
           </Link>
-          {lead.company && <p className="text-xs text-slate-500 truncate">{lead.company}</p>}
+          {lead.company && <p className="text-xs text-ink-400 truncate mt-0.5">{lead.company}</p>}
           {lead.value && (
-            <p className="text-xs text-emerald-400 font-medium mt-1 flex items-center gap-1">
-              <DollarSign size={10} />{lead.value.toLocaleString()}
+            <p className="text-xs text-forest-700 font-semibold mt-1.5 flex items-center gap-0.5">
+              <DollarSign size={11} />{lead.value.toLocaleString()}
             </p>
           )}
-          <div className="mt-2">
+          <div className="mt-2.5">
             <ScoreBadge score={lead.aiScore} />
           </div>
-          <div className="flex items-center justify-between mt-2">
-            <p className="text-[10px] text-slate-600">{lead.owner?.firstName} {lead.owner?.lastName}</p>
+          <div className="flex items-center justify-between mt-2.5 pt-2 border-t border-sand-100">
+            <p className="text-[10px] text-ink-400 truncate">{lead.owner?.firstName} {lead.owner?.lastName}</p>
             <button
               onClick={() => onScore(lead.id)}
-              className="text-[10px] text-brand-400 hover:text-brand-300 flex items-center gap-0.5 transition-colors"
+              className="text-[10px] font-medium text-forest-700 hover:text-forest-900 flex items-center gap-0.5 transition-colors flex-shrink-0"
             >
               <Zap size={9} /> Score
             </button>
@@ -84,21 +77,27 @@ function KanbanCard({ lead, onScore }) {
 }
 
 function LeadRow({ lead }) {
-  const STAGE_BADGE = { NEW: 'badge-gray', CONTACTED: 'badge-blue', QUALIFIED: 'badge-purple', PROPOSAL: 'badge-yellow', NEGOTIATION: 'badge-orange', WON: 'badge-green', LOST: 'badge-red' };
   return (
     <tr>
       <td>
-        <Link to={`/leads/${lead.id}`} className="text-slate-200 hover:text-brand-300 font-medium transition-colors">
-          {lead.firstName} {lead.lastName}
-        </Link>
-        <p className="text-xs text-slate-500">{lead.email}</p>
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-full avatar text-[10px] flex-shrink-0">
+            {lead.firstName?.[0]}{lead.lastName?.[0]}
+          </div>
+          <div className="min-w-0">
+            <Link to={`/leads/${lead.id}`} className="text-ink-800 hover:text-forest-700 font-medium transition-colors">
+              {lead.firstName} {lead.lastName}
+            </Link>
+            <p className="text-xs text-ink-400 truncate">{lead.email}</p>
+          </div>
+        </div>
       </td>
-      <td>{lead.company || '—'}</td>
+      <td className="text-ink-600">{lead.company || '—'}</td>
       <td><span className={`badge ${STAGE_BADGE[lead.stage]}`}>{lead.stage}</span></td>
-      <td>{lead.value ? `$${lead.value.toLocaleString()}` : '—'}</td>
-      <td><ScoreBadge score={lead.aiScore} /></td>
-      <td>{lead.owner?.firstName} {lead.owner?.lastName}</td>
-      <td className="text-slate-500 text-xs">{new Date(lead.createdAt).toLocaleDateString()}</td>
+      <td className="font-medium text-ink-800">{lead.value ? `$${lead.value.toLocaleString()}` : '—'}</td>
+      <td className="w-36"><ScoreBadge score={lead.aiScore} /></td>
+      <td className="text-ink-500 text-xs">{lead.owner?.firstName} {lead.owner?.lastName}</td>
+      <td className="text-ink-400 text-xs whitespace-nowrap">{new Date(lead.createdAt).toLocaleDateString()}</td>
     </tr>
   );
 }
@@ -182,20 +181,23 @@ export default function LeadsPage() {
   };
 
   return (
-    <div className="space-y-4 animate-fade-in">
+    <div className="space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-100">Leads</h1>
-          <p className="text-sm text-slate-500 mt-0.5">{total} total leads in pipeline</p>
+          <p className="eyebrow mb-2">Pipeline</p>
+          <h1 className="page-title">Leads</h1>
+          <p className="page-subtitle">{total ? `${total} leads in your pipeline` : 'Track and qualify every opportunity'}</p>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setView('kanban')} className={view === 'kanban' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}>
-            <LayoutGrid size={14} /> Kanban
-          </button>
-          <button onClick={() => setView('list')} className={view === 'list' ? 'btn-primary btn-sm' : 'btn-secondary btn-sm'}>
-            <List size={14} /> List
-          </button>
+        <div className="flex items-center gap-2.5 self-start md:self-auto">
+          <div className="flex items-center p-1 rounded-lg bg-sand-100 border border-sand-200">
+            <button onClick={() => setView('kanban')} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${view === 'kanban' ? 'bg-paper text-forest-800 shadow-sm' : 'text-ink-500 hover:text-ink-800'}`}>
+              <LayoutGrid size={13} /> Board
+            </button>
+            <button onClick={() => setView('list')} className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${view === 'list' ? 'bg-paper text-forest-800 shadow-sm' : 'text-ink-500 hover:text-ink-800'}`}>
+              <List size={13} /> List
+            </button>
+          </div>
           <button onClick={() => setShowForm(true)} className="btn-primary">
             <Plus size={16} /> Add Lead
           </button>
@@ -204,44 +206,53 @@ export default function LeadsPage() {
 
       {/* Search */}
       <div className="relative max-w-sm">
-        <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
-        <input className="input pl-9 py-2" placeholder="Search leads..." value={search} onChange={e => setSearch(e.target.value)} />
+        <Search size={15} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
+        <input className="input pl-9" placeholder="Search leads by name or email…" value={search} onChange={e => setSearch(e.target.value)} />
       </div>
 
       {loading ? (
-        <div className="flex gap-4">{STAGES.map(s => <div key={s.key} className="w-72 h-64 skeleton rounded-2xl" />)}</div>
+        <div className="flex gap-4 overflow-hidden">
+          {STAGES.map(s => <div key={s.key} className="w-72 h-72 skeleton rounded-2xl flex-shrink-0" />)}
+        </div>
       ) : view === 'kanban' ? (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar">
+          <div className="flex gap-4 overflow-x-auto pb-4 no-scrollbar -mx-1 px-1">
             {STAGES.map(stage => {
               const col = kanban[stage.key] || [];
               return (
-                <div key={stage.key} className={`kanban-col border-t-2 ${stage.color} pt-3`}>
-                  <div className="flex items-center justify-between mb-3 px-1">
-                    <span className={`badge ${stage.badge} text-xs`}>{stage.label}</span>
-                    <span className="text-xs text-slate-500 font-medium">{col.length}</span>
-                  </div>
-                  <SortableContext items={[stage.key, ...col.map(l => l.id)]} strategy={verticalListSortingStrategy}>
-                    <div id={stage.key} className="space-y-2 min-h-16">
-                      {col.map(lead => <KanbanCard key={lead.id} lead={lead} onScore={scoreLeadAI} />)}
-                      {col.length === 0 && (
-                        <div className="h-16 border-2 border-dashed border-slate-700/50 rounded-xl flex items-center justify-center text-xs text-slate-600">
-                          Drop here
-                        </div>
-                      )}
+                <div key={stage.key} className="kanban-col">
+                  <div className="rounded-2xl bg-sand-100/70 border border-sand-200 p-3">
+                    <div className="flex items-center gap-2 px-1 mb-3 pb-2.5 border-b border-sand-200">
+                      <span className={`w-2 h-2 rounded-full ${stage.dot}`} />
+                      <span className="text-sm font-semibold text-ink-800">{stage.label}</span>
+                      <span className="ml-auto text-[11px] font-medium text-ink-400 bg-paper border border-sand-200 rounded-full px-2 py-0.5">{col.length}</span>
                     </div>
-                  </SortableContext>
+                    <SortableContext items={[stage.key, ...col.map(l => l.id)]} strategy={verticalListSortingStrategy}>
+                      <div id={stage.key} className="space-y-2.5 min-h-16">
+                        {col.map(lead => <KanbanCard key={lead.id} lead={lead} onScore={scoreLeadAI} />)}
+                        {col.length === 0 && (
+                          <div className="h-20 border border-dashed border-sand-300 rounded-xl flex items-center justify-center text-xs text-ink-400">
+                            Drop a lead here
+                          </div>
+                        )}
+                      </div>
+                    </SortableContext>
+                  </div>
                 </div>
               );
             })}
           </div>
         </DndContext>
       ) : (
-        <div className="card p-0 overflow-hidden">
+        <div className="panel">
           <div className="table-wrapper">
             <table>
-              <thead><tr><th>Name</th><th>Company</th><th>Stage</th><th>Value</th><th>AI Score</th><th>Owner</th><th>Created</th></tr></thead>
-              <tbody>{leads.map(l => <LeadRow key={l.id} lead={l} />)}</tbody>
+              <thead><tr><th>Lead</th><th>Company</th><th>Stage</th><th>Value</th><th>AI Score</th><th>Owner</th><th>Created</th></tr></thead>
+              <tbody>
+                {leads.length === 0 ? (
+                  <tr><td colSpan={7} className="text-center py-12 text-ink-400"><Users size={28} className="mx-auto mb-2 text-sand-400" />No leads found.</td></tr>
+                ) : leads.map(l => <LeadRow key={l.id} lead={l} />)}
+              </tbody>
             </table>
           </div>
         </div>
@@ -250,10 +261,16 @@ export default function LeadsPage() {
       {/* Create Lead Modal */}
       <AnimatePresence>
         {showForm && (
-          <motion.div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-            <motion.div className="card w-full max-w-lg" initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }}>
-              <h2 className="text-lg font-bold text-slate-100 mb-4">Create New Lead</h2>
-              <form onSubmit={createLead} className="space-y-3">
+          <motion.div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-950/40 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+            <motion.div className="bg-paper rounded-2xl border border-sand-200 shadow-float w-full max-w-lg max-h-[90vh] overflow-y-auto" initial={{ scale: 0.96, y: 10, opacity: 0 }} animate={{ scale: 1, y: 0, opacity: 1 }} exit={{ scale: 0.96, y: 10, opacity: 0 }} transition={{ duration: 0.18 }}>
+              <div className="flex items-center justify-between px-6 py-4 border-b border-sand-200">
+                <div>
+                  <h2 className="font-display text-xl font-semibold text-ink-900">Create a new lead</h2>
+                  <p className="text-xs text-ink-400 mt-0.5">Capture the essentials — refine the rest later.</p>
+                </div>
+                <button onClick={() => setShowForm(false)} className="text-ink-400 hover:text-ink-700 p-1.5 rounded-lg hover:bg-sand-100 transition-colors"><X size={17} /></button>
+              </div>
+              <form onSubmit={createLead} className="p-6 space-y-4">
                 <div className="grid grid-cols-2 gap-3">
                   <div><label className="label">First Name *</label><input className="input" value={form.firstName} onChange={e => setForm(f => ({ ...f, firstName: e.target.value }))} required /></div>
                   <div><label className="label">Last Name *</label><input className="input" value={form.lastName} onChange={e => setForm(f => ({ ...f, lastName: e.target.value }))} required /></div>
@@ -267,7 +284,7 @@ export default function LeadsPage() {
                   <div>
                     <label className="label">Source</label>
                     <select className="input" value={form.source} onChange={e => setForm(f => ({ ...f, source: e.target.value }))}>
-                      {['WEBSITE','REFERRAL','COLD_CALL','EMAIL_CAMPAIGN','SOCIAL_MEDIA','TRADE_SHOW','OTHER'].map(s => <option key={s}>{s}</option>)}
+                      {['WEBSITE', 'REFERRAL', 'COLD_CALL', 'EMAIL_CAMPAIGN', 'SOCIAL_MEDIA', 'TRADE_SHOW', 'OTHER'].map(s => <option key={s}>{s}</option>)}
                     </select>
                   </div>
                   <div>

@@ -3,6 +3,7 @@ const router = express.Router();
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const { randomUUID } = require('crypto');
 const { authenticate } = require('../../middleware/auth.middleware');
 const { asyncHandler, AppError } = require('../../middleware/errorHandler');
 const prisma = require('../../lib/prisma');
@@ -88,7 +89,7 @@ async function processDocument(docId, filePath, mimeType) {
           const vector = embedResp.data[j].embedding;
           await prisma.$executeRaw`
             INSERT INTO document_chunks (id, content, embedding, "documentId", "chunkIndex", "createdAt")
-            VALUES (uuid_generate_v4(), ${batch[j]}, ${JSON.stringify(vector)}::vector, ${docId}::uuid, ${i + j}, NOW())
+            VALUES (${randomUUID()}::uuid, ${batch[j]}, ${JSON.stringify(vector)}::vector, ${docId}::uuid, ${i + j}, NOW())
           `;
         }
       }

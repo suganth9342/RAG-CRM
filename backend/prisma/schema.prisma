@@ -6,7 +6,8 @@ generator client {
 datasource db {
   provider   = "postgresql"
   url        = env("DATABASE_URL")
-  extensions = [vector, uuidOssp(map: "uuid-ossp")]
+  directUrl  = env("DIRECT_URL")
+  extensions = [vector]
 }
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
@@ -90,7 +91,7 @@ enum ChurnRisk {
 // ─── User & Auth ──────────────────────────────────────────────────────────────
 
 model User {
-  id           String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   email        String   @unique
   passwordHash String
   firstName    String
@@ -112,7 +113,7 @@ model User {
 }
 
 model RefreshToken {
-  id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   token     String   @unique
   userId    String   @db.Uuid
   expiresAt DateTime
@@ -126,7 +127,7 @@ model RefreshToken {
 // ─── Customers ────────────────────────────────────────────────────────────────
 
 model Customer {
-  id          String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   name        String
   email       String    @unique
   phone       String?
@@ -149,7 +150,7 @@ model Customer {
 // ─── Leads ────────────────────────────────────────────────────────────────────
 
 model Lead {
-  id            String     @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  id            String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   title         String
   firstName     String
   lastName      String
@@ -182,7 +183,7 @@ model Lead {
 // ─── Activities ───────────────────────────────────────────────────────────────
 
 model Activity {
-  id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   type      String   // call, email, note, stage_change, meeting
   content   String
   leadId    String?  @db.Uuid
@@ -198,7 +199,7 @@ model Activity {
 // ─── Tickets ──────────────────────────────────────────────────────────────────
 
 model Ticket {
-  id             String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  id             String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   subject        String
   description    String
   status         TicketStatus    @default(OPEN)
@@ -221,7 +222,7 @@ model Ticket {
 }
 
 model TicketMessage {
-  id             String         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  id             String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   content        String
   isFromCustomer Boolean        @default(false)
   sentiment      SentimentLabel?
@@ -238,7 +239,7 @@ model TicketMessage {
 // ─── Meetings ─────────────────────────────────────────────────────────────────
 
 model Meeting {
-  id          String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  id          String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   title       String
   description String?
   startTime   DateTime
@@ -257,7 +258,7 @@ model Meeting {
 }
 
 model MeetingAttendee {
-  id        String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  id        String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   meetingId String @db.Uuid
   userId    String @db.Uuid
 
@@ -271,7 +272,7 @@ model MeetingAttendee {
 // ─── Emails ───────────────────────────────────────────────────────────────────
 
 model Email {
-  id          String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   subject     String
   body        String
   to          String
@@ -291,7 +292,7 @@ model Email {
 // ─── Chat (AI Chatbot) ────────────────────────────────────────────────────────
 
 model ChatSession {
-  id        String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   sessionId String        @unique
   createdAt DateTime      @default(now())
   updatedAt DateTime      @updatedAt
@@ -302,7 +303,7 @@ model ChatSession {
 }
 
 model ChatMessage {
-  id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   role      String   // user | assistant
   content   String
   sessionId String   @db.Uuid
@@ -316,7 +317,7 @@ model ChatMessage {
 // ─── RAG Knowledge Base ───────────────────────────────────────────────────────
 
 model KnowledgeDocument {
-  id          String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   title       String
   filename    String
   mimeType    String
@@ -331,7 +332,7 @@ model KnowledgeDocument {
 }
 
 model DocumentChunk {
-  id         String                  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  id         String                  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   content    String
   embedding  Unsupported("vector")?
   documentId String                  @db.Uuid

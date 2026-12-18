@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { BookOpen, Upload, Send, Brain, Paperclip, Loader2, Sparkles } from 'lucide-react';
+import { BookOpen, Upload, Send, Brain, Paperclip, Loader2, Sparkles, Trash2, FileText, MessageSquare } from 'lucide-react';
 import api from '../../lib/api';
 import toast from 'react-hot-toast';
 
@@ -42,7 +42,7 @@ export default function RAGPage() {
       await api.post('/rag/documents', formData, {
         headers: { 'Content-Type': 'multipart/form-data' }
       });
-      toast.success('Document uploaded successfully! Processing chunks...');
+      toast.success('Document uploaded! Processing chunks…');
       setFile(null);
       setTitle('');
       fetchDocs();
@@ -81,23 +81,24 @@ export default function RAGPage() {
   return (
     <div className="space-y-6 animate-fade-in max-w-6xl">
       <div>
-        <h1 className="text-2xl font-bold text-slate-100">RAG Knowledge Assistant</h1>
-        <p className="text-sm text-slate-500 mt-0.5">Upload PDFs and text files, chunk them, embed, and query with AI</p>
+        <p className="eyebrow mb-2">Knowledge</p>
+        <h1 className="page-title">Knowledge Assistant</h1>
+        <p className="page-subtitle">Upload PDFs and text files, then ask questions grounded in your own documents.</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Side: Upload & Manage Docs */}
-        <div className="lg:col-span-1 space-y-4">
+        {/* Left: Upload & catalog */}
+        <div className="lg:col-span-1 space-y-5">
           <div className="card">
-            <h3 className="font-semibold text-slate-200 mb-4 flex items-center gap-2">
-              <Upload size={16} /> Upload Document
+            <h3 className="font-semibold text-ink-800 font-sans text-sm mb-4 flex items-center gap-2">
+              <Upload size={15} className="text-forest-600" /> Upload document
             </h3>
-            <form onSubmit={handleUpload} className="space-y-3">
+            <form onSubmit={handleUpload} className="space-y-3.5">
               <div>
-                <label className="label">Title / Label</label>
+                <label className="label">Title / label</label>
                 <input className="input" placeholder="e.g. Sales Playbook Q3" value={title} onChange={e => setTitle(e.target.value)} />
               </div>
-              <div className="border border-dashed border-slate-700 rounded-xl p-4 flex flex-col items-center justify-center bg-surface-800/40 cursor-pointer relative hover:border-brand-500 transition-colors">
+              <div className="border border-dashed border-sand-300 rounded-xl p-5 flex flex-col items-center justify-center bg-sand-50/70 cursor-pointer relative hover:border-forest-400 hover:bg-forest-50/40 transition-colors">
                 <input
                   type="file"
                   accept=".txt,.pdf"
@@ -105,34 +106,41 @@ export default function RAGPage() {
                   onChange={e => setFile(e.target.files[0])}
                   required
                 />
-                <Paperclip size={24} className="text-slate-500 mb-2" />
-                <span className="text-xs text-slate-400 text-center font-medium">
-                  {file ? file.name : 'Click or drop text/pdf file here'}
+                <div className="w-9 h-9 rounded-xl bg-paper border border-sand-200 flex items-center justify-center mb-2">
+                  {file ? <FileText size={16} className="text-forest-600" /> : <Paperclip size={16} className="text-ink-400" />}
+                </div>
+                <span className="text-xs text-ink-600 text-center font-medium max-w-full truncate px-2">
+                  {file ? file.name : 'Click or drop a PDF / TXT file'}
                 </span>
-                <span className="text-[10px] text-slate-600 mt-1">Maximum size 10MB</span>
+                <span className="text-[10px] text-ink-400 mt-1">Maximum size 10 MB</span>
               </div>
-              <button type="submit" disabled={uploading || !file} className="btn-primary w-full justify-center text-xs py-2.5">
+              <button type="submit" disabled={uploading || !file} className="btn-primary w-full">
                 {uploading ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />}
-                {uploading ? 'Processing Document...' : 'Upload & Process'}
+                {uploading ? 'Processing…' : 'Upload & Process'}
               </button>
             </form>
           </div>
 
           <div className="card">
-            <h3 className="font-semibold text-slate-200 mb-3">Knowledge Base Catalog</h3>
+            <h3 className="font-semibold text-ink-800 font-sans text-sm mb-3">Document catalog</h3>
             {loading ? (
-              <div className="skeleton h-24 w-full" />
+              <div className="space-y-2">{[...Array(3)].map((_, i) => <div key={i} className="h-12 skeleton" />)}</div>
             ) : docs.length === 0 ? (
-              <p className="text-xs text-slate-500">No documents cataloged yet.</p>
+              <p className="text-xs text-ink-400 py-3">No documents catalogued yet.</p>
             ) : (
               <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
                 {docs.map(doc => (
-                  <div key={doc.id} className="p-2.5 rounded-lg bg-surface-800 border border-slate-700/50 flex justify-between items-center">
-                    <div className="min-w-0">
-                      <p className="text-xs font-semibold text-slate-300 truncate">{doc.title}</p>
-                      <p className="text-[10px] text-slate-500 mt-0.5">{doc.chunkCount || 0} chunks · {doc.status}</p>
+                  <div key={doc.id} className="p-2.5 rounded-xl bg-sand-50 border border-sand-200 flex justify-between items-center gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <FileText size={14} className="text-forest-600 flex-shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-ink-700 truncate">{doc.title}</p>
+                        <p className="text-[10px] text-ink-400 mt-0.5">{doc.chunkCount || 0} chunks · {doc.status}</p>
+                      </div>
                     </div>
-                    <button onClick={() => handleDelete(doc.id)} className="text-[10px] text-red-400 hover:underline">Delete</button>
+                    <button onClick={() => handleDelete(doc.id)} className="text-ink-300 hover:text-clay-600 transition-colors p-1 flex-shrink-0" title="Delete document">
+                      <Trash2 size={13} />
+                    </button>
                   </div>
                 ))}
               </div>
@@ -140,54 +148,59 @@ export default function RAGPage() {
           </div>
         </div>
 
-        {/* Right Side: RAG Chat Assistant */}
-        <div className="lg:col-span-2 card flex flex-col justify-between min-h-[500px]">
-          <div>
-            <div className="flex justify-between items-center mb-4 pb-3 border-b border-slate-700/50">
-              <h3 className="font-semibold text-slate-200 flex items-center gap-2">
-                <BookOpen size={16} /> Knowledge Chat Room
-              </h3>
-              <span className="badge badge-purple text-[10px] flex items-center gap-1"><Brain size={12} /> pgvector active</span>
-            </div>
+        {/* Right: chat */}
+        <div className="lg:col-span-2 card p-0 flex flex-col min-h-[560px]">
+          <div className="flex justify-between items-center px-6 py-4 border-b border-sand-200">
+            <h3 className="font-semibold text-ink-800 font-sans text-sm flex items-center gap-2">
+              <MessageSquare size={15} className="text-forest-600" /> Ask your knowledge base
+            </h3>
+            <span className="badge badge-green"><Brain size={11} /> pgvector active</span>
+          </div>
 
-            {/* Answer Display */}
+          <div className="flex-1 p-6">
             {answer ? (
-              <div className="space-y-4">
-                <div className="p-4 rounded-xl bg-brand-500/10 border border-brand-500/20 text-slate-300 text-sm leading-relaxed whitespace-pre-wrap">
-                  <p className="font-semibold text-brand-300 text-xs mb-1.5 flex items-center gap-1"><Sparkles size={13} /> Answer</p>
+              <div className="space-y-5">
+                <div className="p-5 rounded-2xl bg-forest-50/70 border border-forest-100 text-ink-700 text-sm leading-relaxed whitespace-pre-wrap">
+                  <p className="eyebrow !text-forest-700 mb-2 flex items-center gap-1.5"><Sparkles size={13} /> Answer</p>
                   {answer}
                 </div>
                 {sources.length > 0 && (
                   <div>
-                    <p className="text-xs font-semibold text-slate-400 mb-1.5">Cited Sources:</p>
+                    <p className="eyebrow mb-2">Cited sources</p>
                     <div className="flex gap-2 flex-wrap">
                       {sources.map((s, idx) => (
-                        <span key={idx} className="badge badge-gray text-[10px]">{s}</span>
+                        <span key={idx} className="badge badge-gray normal-case tracking-normal">
+                          <FileText size={10} /> {typeof s === 'string' ? s : s.title || JSON.stringify(s)}
+                        </span>
                       ))}
                     </div>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="text-center py-16 text-slate-500 flex flex-col items-center justify-center">
-                <Brain size={48} className="text-slate-600 mb-3" />
-                <p className="text-sm max-w-sm text-center">Ask a question about your uploaded corporate PDFs and manuals. NexusAI will scan chunks and extract answers with citations.</p>
+              <div className="h-full flex flex-col items-center justify-center text-center py-12">
+                <div className="w-14 h-14 rounded-2xl bg-sand-100 flex items-center justify-center mb-4">
+                  <BookOpen size={24} className="text-forest-700" strokeWidth={1.7} />
+                </div>
+                <p className="font-display text-xl font-semibold text-ink-800">Ask your documents anything</p>
+                <p className="text-sm text-ink-400 max-w-sm mt-2 leading-relaxed">
+                  Upload a manual, SLA, or pricing playbook, then ask a question. Answers are grounded in your uploaded chunks with citations.
+                </p>
               </div>
             )}
           </div>
 
-          {/* Question Input */}
-          <form onSubmit={handleQuery} className="mt-6 pt-4 border-t border-slate-700/50 flex gap-2">
+          <form onSubmit={handleQuery} className="p-4 border-t border-sand-200 bg-sand-50/60 flex gap-2">
             <input
               className="input flex-1"
-              placeholder="Ask a question about manual, SLA, pricing playbook..."
+              placeholder="Ask about a manual, SLA, or pricing playbook…"
               value={question}
               onChange={e => setQuestion(e.target.value)}
               required
             />
             <button type="submit" disabled={answering} className="btn-primary">
               {answering ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
-              {answering ? 'Scanning...' : 'Ask AI'}
+              {answering ? 'Scanning…' : 'Ask AI'}
             </button>
           </form>
         </div>

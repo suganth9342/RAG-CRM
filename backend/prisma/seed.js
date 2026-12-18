@@ -1,3 +1,4 @@
+require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const { PrismaClient } = require('@prisma/client');
 const bcrypt = require('bcryptjs');
 
@@ -13,7 +14,7 @@ function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
 function rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
 
 async function main() {
-  console.log('🌱 Seeding database...');
+  console.log('🌱 Seeding அறம் AI database (Supabase Postgres)...');
 
   // Cleanup
   await prisma.chatMessage.deleteMany();
@@ -177,7 +178,7 @@ async function main() {
 
   console.log('✅ Meetings created');
 
-  console.log('\n🎉 Database seeded successfully!\n');
+  console.log('\n🎉 அறம் AI database seeded successfully!\n');
   console.log('📋 Demo Accounts:');
   console.log('  Admin:   admin@aicrm.com / password123');
   console.log('  Manager: manager@aicrm.com / password123');
@@ -187,5 +188,8 @@ async function main() {
 }
 
 main()
-  .catch(console.error)
+  .catch((err) => {
+    console.error('❌ Seed failed:', err.message);
+    process.exitCode = 1;
+  })
   .finally(() => prisma.$disconnect());

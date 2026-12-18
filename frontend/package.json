@@ -1,7 +1,8 @@
 {
-  "name": "ai-crm-frontend",
+  "name": "aram-ai-frontend",
   "version": "1.0.0",
-  "description": "AI-powered CRM frontend — Vite + React + Tailwind CSS",
+  "description": "அறம் AI CRM frontend — Vite + React + Tailwind CSS",
+  "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

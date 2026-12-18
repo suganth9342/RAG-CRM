@@ -21,8 +21,20 @@ const app = express();
 
 // ─── Security & Middleware ────────────────────────────────────────────────────
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
+const allowedOrigins = (process.env.FRONTEND_URL || 'http://localhost:5173')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
 app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+  origin(origin, callback) {
+    // Allow same-origin / curl requests, configured origins, and any local dev port
+    const isLocalDev = origin && /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
+    if (!origin || allowedOrigins.includes(origin) || isLocalDev) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
   credentials: true,
 }));
 app.use(express.json({ limit: '10mb' }));
@@ -42,15 +54,18 @@ app.use('/api', limiter);
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 // ─── Health Check ─────────────────────────────────────────────────────────────
-app.get('/health', (req, res) => {
+const healthCheck = (req, res) => {
   res.json({
     status: 'ok',
+    service: 'அறம் AI backend',
     timestamp: new Date().toISOString(),
     aiMode: isMock() ? 'mock' : 'live',
     aiProvider: getAIProvider(),
     model: getChatModel(),
   });
-});
+};
+app.get('/health', healthCheck);
+app.get('/api/health', healthCheck);
 
 // ─── API Routes ───────────────────────────────────────────────────────────────
 app.use('/api/auth', authRoutes);

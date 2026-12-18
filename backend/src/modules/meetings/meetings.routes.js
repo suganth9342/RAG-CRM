@@ -39,8 +39,10 @@ router.post('/', authenticate, asyncHandler(async (req, res) => {
 
   const meeting = await prisma.meeting.create({
     data: {
-      title, description, startTime: new Date(startTime), endTime: new Date(endTime),
-      location, meetingUrl, leadId,
+      title, description,
+      startTime: new Date(startTime), endTime: new Date(endTime),
+      location, meetingUrl,
+      leadId: leadId || null,
       attendees: {
         create: [...new Set([req.user.sub, ...attendeeIds])].map(userId => ({ userId })),
       },
@@ -54,14 +56,14 @@ router.post('/', authenticate, asyncHandler(async (req, res) => {
 }));
 
 router.put('/:id', authenticate, asyncHandler(async (req, res) => {
-  const { attendeeIds, ...rest } = req.body;
+  const { attendeeIds, leadId, startTime, endTime, ...rest } = req.body;
+  const data = { ...rest };
+  if (startTime) data.startTime = new Date(startTime);
+  if (endTime) data.endTime = new Date(endTime);
+  if (leadId !== undefined) data.leadId = leadId || null;
   const meeting = await prisma.meeting.update({
     where: { id: req.params.id },
-    data: {
-      ...rest,
-      ...(rest.startTime && { startTime: new Date(rest.startTime) }),
-      ...(rest.endTime && { endTime: new Date(rest.endTime) }),
-    },
+    data,
     include: { attendees: { include: { user: { select: { id: true, firstName: true, lastName: true } } } } },
   });
   res.json(meeting);
